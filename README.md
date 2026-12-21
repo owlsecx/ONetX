@@ -1,90 +1,84 @@
-# 🦉 ONetX
+<h1 align="center">🦉 ONetX</h1>
+
+<p align="center"><b>Advanced Network Forensic & Traffic Analysis</b><br/>
+live connections · sniffer · DNS · port scan · ARP · banner grab · traffic · packet decode · PCAP · GeoIP</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Linux-0a0c10?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Category-OForensics-blue?style=flat-square"/>
-  <img src="https://img.shields.io/badge/License-Source_by_2027-red?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Part%20of-OwlSec%20Toolkit-7b5ea7?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Version-1.0-cyan?style=flat-square"/>
+  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Category-OForensics-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/License-GPL--3.0-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Python-3.8%2B-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Version-1.0-0a0a0a?style=flat-square&labelColor=b30000"/>
 </p>
 
-> **ONetX** — Network forensics and PCAP analyzer
+<p align="center"><a href="https://owlsec.org"><b>owlsec.org</b></a></p>
 
 ---
 
-> ⚠️ **AUTHORISED USE ONLY** — Use only on systems you own or have explicit written permission to test. Unauthorised use is illegal.
-
----
+> ⚠️ **AUTHORISED USE ONLY.** Capture and scan traffic only on networks you own
+> or are explicitly permitted to assess. The live modules require root; the
+> offline PCAP analyzer does not.
 
 ## 📌 Overview
 
-ONetX is a network forensic and traffic analysis suite covering live connections, packet sniffing, DNS, port scanning, ARP discovery, banner grabbing, and PCAP analysis. CLI supports offline PCAP analysis and an authorised-use `--agree` flag; the fuller interactive workflow provides geo-IP, protocol stats, and JSON/TXT/HTML forensic reports.
+ONetX is a root-privileged **network forensic console**. It covers **live
+connections**, a **raw packet sniffer**, a **DNS resolver**, a **port scanner**,
+**ARP discovery**, a **banner grabber**, a **traffic analyzer**, a **packet
+decoder**, an **interface monitor** and a **forensic report** — plus an
+**offline PCAP analyzer** that needs no root. Results can be enriched with
+**GeoIP**, exported to **JSON / TXT / HTML**, and every action is written to an
+**audit log**. It runs as an interactive console.
 
----
+## 💭 Why I built this
+
+Network triage usually means stitching together `ss`, `tcpdump`, `nmap`,
+`arp-scan` and a pile of one-off scripts, then formatting the results by hand. I
+wanted one console that does the common forensic moves — who's connected, what's
+on the wire, what ports and banners answer, who's on the LAN — decodes packets
+and whole PCAPs, enriches with GeoIP, and writes an audit trail and clean
+JSON/TXT/HTML reports, with an offline PCAP path that doesn't need root at all.
 
 ## ✨ Features
 
-- Live connection listing with process mapping and Geo-IP context
-- Raw packet sniffer with PCAP capture and SHA-256 integrity
-- DNS resolver / reverse lookup, port scanner, ARP discovery, and banner grabbing
-- Traffic statistics, protocol analysis, and Ethernet/IP/TCP/UDP/ICMP packet decoder
-- Forensic report generation (JSON / TXT / HTML) and interface monitor
-- Non-interactive offline PCAP analysis via `--pcap` with optional `--agree` to skip the authorised-use prompt
+- **Live** — connections, raw packet sniffer, interface monitor, traffic analyzer
+- **Discovery** — port scanner, ARP discovery, banner grabber, DNS resolver
+- **Forensics** — packet decoder, offline **PCAP** analyzer (no root), forensic report
+- **Enrichment** — GeoIP lookups, private/public classification
+- **Export** — JSON / TXT / HTML reports, custom output directory, audit log
+- Interactive console TUI with built-in help
 
----
+## 📥 Install
 
-## ⚙️ Requirements
+```bash
+git clone https://github.com/owlsecx/ONetX.git
+cd ONetX
+pip install .           # installs the `ONetX` command + tqdm
+pip install '.[yaml]'   # optional: YAML config / export support
+# or: python3 -m onetx
+```
 
-- **Linux**
-- **No Python installation needed** — runs as a standalone executable
-
----
+Requires **tqdm**; **PyYAML** is optional (YAML config / export).
 
 ## 🚀 Usage
 
 ```bash
-./ONetX --pcap capture.pcap --agree
-./ONetX --agree
-./ONetX --help
+sudo ONetX                           # interactive console (live modules need root)
+ONetX --pcap capture.pcap            # offline PCAP analysis (no root)
+ONetX --pcap capture.pcap --agree    # skip the authorisation prompt
+ONetX --version
 ```
 
----
+## 🗂️ Project layout
+
+A Python package (`onetx/`): `colours`, `deps`, `utils`, `banner`, `audit`,
+`config_store`, `forensic`, `geo`, `interfaces`, `output`, `live_conn`,
+`sniffer`, `dns`, `portscan`, `arp`, `banners`, `traffic`, `decoder`,
+`monitor`, `report`, `show_config`, `pcap`, `menu` and `entry_point`.
 
 ## 📦 Part of OwlSec Toolkit
 
-This tool is part of the **OwlSec** suite — a collection of 275+ security and privacy tools.
-
-🔗 [owlsec.org](https://owlsec.org)
-
----
+275+ original security and privacy tools — [owlsec.org](https://owlsec.org).
 
 ## ©️ License
 
-© 2026 Owlsec LLC. All rights reserved — source will be published by 1 January 2027.
-
-*Tools are distributed as pre-built executables until their source is published, by 1 January 2027 at the latest.*
-
----
-
-## 🔍 Verification & Transparency
-
-This tool is a pre-built executable until its source is published. These files let you see exactly what is inside it,
-without the source:
-
-- [`SBOM.cdx.json`](SBOM.cdx.json) — CycloneDX inventory: SHA-256 of this
-  binary, bundled CPython version, and every bundled library with its exact
-  version and license. Feed it to Grype, Trivy or Dependency-Track to audit
-  our dependencies for CVEs yourself.
-- [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) — the full license text
-  of every third-party component, extracted from this binary.
-
-**No telemetry, no analytics, no licence check-in.** This tool does not phone
-home. Verify that claim yourself:
-
-```bash
-sudo strace -f -e trace=network ./ONetX --help   # watch every network call
-firejail --net=none ./ONetX --help               # deny the network entirely
-```
-
-Release signing, GPL compliance and vulnerability reporting:
-[**TRUST.md**](https://github.com/owlsecx/owl-os/blob/main/TRUST.md)
+© 2026 Khaled.s.Haddad / Owlsec LLC — [GNU GPL-3.0](LICENSE).

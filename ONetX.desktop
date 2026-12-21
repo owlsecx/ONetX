@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=ONetX
+GenericName=Network Forensic Analyzer
+Comment=Network forensics and PCAP analyzer
+Exec=x-terminal-emulator -e bash -c "sudo /usr/bin/ONetX; echo; read -n1 -r -p 'Press any key to close...'"
+Icon=/usr/share/icons/Owl.png
+Terminal=false
+Categories=OForensics;
+Keywords=ONetX;owlsec;security;forensics;pcap;
+StartupNotify=true
