@@ -8,7 +8,7 @@ version = "1.0"
 description = "Advanced network forensic & traffic analysis console — live connections, raw packet sniffer, DNS resolver, port scanner, ARP discovery, banner grabber, traffic analyzer, packet decoder, interface monitor and a forensic report, plus a root-free offline PCAP analyzer, with GeoIP enrichment, JSON/TXT/HTML export and an audit log"
 readme = "README.md"
 requires-python = ">=3.8"
-license = { text = "GPL-3.0" }
+license = { text = "GPL-3.0-only" }
 authors = [{ name = "khaled.s.haddad" }]
 keywords = ["network", "forensics", "pcap", "sniffer", "port-scanner", "arp", "dns", "traffic-analysis", "geoip", "owlsec"]
 classifiers = [
