@@ -6,9 +6,8 @@ from datetime import datetime
 from .audit import audit
 from .banner import banner
 from .colours import C, clear, clr, section_header
-from .config_store import CONFIG
-from .interfaces import check_interface, get_interface_stats, list_interfaces
-from .utils import human_size
+from .interfaces import ask_interface, check_interface, get_interface_stats
+from .utils import human_size, number
 
 def interface_monitor():
     clear()
@@ -16,25 +15,10 @@ def interface_monitor():
     print(section_header("INTERFACE MONITOR — Live Statistics", 75))
     print()
 
-    ifaces = list_interfaces()
-    for i, iface in enumerate(ifaces, 1):
-        status = clr("UP", C.GREEN) if check_interface(iface) else clr("DOWN", C.RED)
-        print(f"  {clr(str(i), C.YELLOW)}.  {iface:<20} [{status}]")
-    print()
-
-    iface_inp = input(clr(f"  [»] Interface to monitor (default={CONFIG['interface']}): ", C.CYAN)).strip()
-    if iface_inp.isdigit():
-        idx = int(iface_inp) - 1
-        iface = ifaces[idx] if 0 <= idx < len(ifaces) else CONFIG["interface"]
-    else:
-        iface = iface_inp or CONFIG["interface"]
-
-    if not check_interface(iface):
-        print(clr(f"\n  [✘] Interface '{iface}' not found.", C.RED))
+    iface = ask_interface()
+    if not iface:
         return
-
-    interval_str = input(clr("  [»] Refresh interval in seconds (default=2): ", C.CYAN)).strip()
-    interval = float(interval_str) if interval_str.replace(".", "", 1).isdigit() else 2.0
+    interval = number(input(clr("  [»] Refresh interval in seconds (default=2): ", C.CYAN)).strip(), 2.0, 0.2, 3600)
 
     print(clr(f"\n  [*] Monitoring {iface} every {interval}s — Ctrl+C to stop.\n", C.YELLOW))
 
@@ -44,6 +28,9 @@ def interface_monitor():
     try:
         while True:
             time.sleep(interval)
+            if not check_interface(iface):
+                print(clr(f"\n  [!] Interface {iface} is gone.", C.YELLOW))
+                return
             cur = get_interface_stats(iface)
             cur_time = time.time()
             dt = cur_time - prev_time

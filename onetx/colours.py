@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sys
 
 class C:
     RED      = "\033[91m"
@@ -22,9 +23,18 @@ class C:
     BG_BLUE  = "\033[44m"
     BG_GREEN = "\033[42m"
 
+_ON = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+
 def clr(text, *styles):
-    style_str = "".join(styles)
-    return f"{style_str}{text}{C.RESET}"
+    return f"{''.join(styles)}{text}{C.RESET}" if _ON else str(text)
+
+def plain(text) -> str:
+    """Text from the network may hold characters that change the terminal."""
+    return "".join(ch if ch.isprintable() else "·" for ch in str(text))
+
+def cell(text, width, *styles):
+    """Padded first, then coloured: colour codes have a length too."""
+    return clr(plain(text).ljust(width), *styles)
 
 def box_line(width=75, char="─", color=C.CYAN):
     return clr(char * width, color)
@@ -40,7 +50,8 @@ def section_header(title, width=75, color=C.CYAN):
 #  UTILITIES
 # ─────────────────────────────────────────────
 def clear():
-    os.system('cls' if os.name == 'nt' else 'clear')
+    if sys.stdout.isatty():
+        print("\033[H\033[2J\033[3J", end="", flush=True)
 
 def pause():
     input(clr("\n  [↩] Press Enter to return to menu...", C.YELLOW))

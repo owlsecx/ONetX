@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "onetx"
-version = "1.0"
+version = "2.0.0"
 description = "Advanced network forensic & traffic analysis console — live connections, raw packet sniffer, DNS resolver, port scanner, ARP discovery, banner grabber, traffic analyzer, packet decoder, interface monitor and a forensic report, plus a root-free offline PCAP analyzer, with GeoIP enrichment, JSON/TXT/HTML export and an audit log"
 readme = "README.md"
 requires-python = ">=3.8"
@@ -20,12 +20,7 @@ classifiers = [
     "Topic :: Security",
     "Topic :: System :: Networking :: Monitoring",
 ]
-dependencies = [
-    "tqdm",
-]
-
-[project.optional-dependencies]
-yaml = ["PyYAML"]
+dependencies = []
 
 [project.urls]
 Homepage = "https://owlsec.org"

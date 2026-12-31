@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import ipaddress
-import threading
+import sys
 import time
 from datetime import datetime
 
-from .colours import C, clr
+from .colours import C, clr, plain
 
 def timestamp():
     return datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -37,18 +37,49 @@ def validate_cidr(cidr_str):
     except ValueError:
         return False
 
-def spinner_stop_event():
-    return threading.Event()
+class Progress:
+    """A line that is renewed while something runs; silent where nobody watches."""
 
-def spinner_thread(stop_event, msg="Working"):
-    frames = ["⠋","⠙","⠹","⠸","⠼","⠴","⠦","⠧","⠇","⠏"]
-    i = 0
-    while not stop_event.is_set():
-        print(f"\r  {clr(frames[i % len(frames)], C.CYAN)} {clr(msg, C.WHITE)}...", end="", flush=True)
-        time.sleep(0.1)
-        i += 1
-    print("\r" + " " * (len(msg) + 10) + "\r", end="")
+    def __init__(self, what: str, total: int = 0) -> None:
+        self.what, self.total, self.done, self.shown = what, total, 0, 0.0
 
-# ─────────────────────────────────────────────
+    def __enter__(self) -> "Progress":
+        self.show()
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        if sys.stderr.isatty():
+            print("\r" + " " * 78 + "\r", end="", file=sys.stderr, flush=True)
+
+    def show(self, extra: str = "") -> None:
+        now = time.time()
+        if sys.stderr.isatty() and now - self.shown > 0.2:
+            self.shown = now
+            count = f" {self.done}/{self.total}" if self.total else ""
+            print("\r" + clr(f"  {self.what}{count} {extra}"[:77].ljust(77), C.CYAN), end="", file=sys.stderr, flush=True)
+
+    def add(self, extra: str = "") -> None:
+        self.done += 1
+        self.show(extra)
+
+    def say(self, line: str) -> None:
+        """A result while the line stands."""
+        if sys.stderr.isatty():
+            print("\r" + " " * 78 + "\r", end="", file=sys.stderr, flush=True)
+        print(line, flush=True)
+
+def number(text: str, default, low, high):
+    """What was typed as a number in its limits; the default for nothing, with
+    a word for something that is none."""
+    if not text:
+        return default
+    try:
+        value = type(default)(text)
+    except ValueError:
+        value = None
+    if value is None or not low <= value <= high:
+        print(clr(f"  [!] '{plain(text)}' is not between {low} and {high}: using {default}", C.YELLOW))
+        return default
+    return value
 #  BANNER
 # ─────────────────────────────────────────────

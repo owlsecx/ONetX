@@ -1,116 +1,104 @@
 from __future__ import annotations
 
+import argparse
+import json
 import os
 import signal
 import sys
-import time
 
-from .audit import audit
+from .audit import audit, log_path
 from .banner import banner, show_help
-from .colours import C, box_line, clear, clr, pause
-from .config_store import CONFIG, ensure_output_dir, load_config
+from .colours import C, box_line, clear, clr, pause, plain
+from .config_store import CONFIG, load_config
 from .forensic import forensic_warning
+from .identity import __version__
+from .interrupt import single_interrupt
 from .menu import MENU, draw_menu
-from .pcap import offline_pcap_analyzer
+from .output import report_page
+from .packets import CaptureError
+from .pcap import analyse_pcap, show_pcap
 
-def main():
-    import argparse as _ap
-    parser = _ap.ArgumentParser(prog="ONetX",
-                                description="ONetX v1.0 — Network Forensic & PCAP Analyzer")
-    parser.add_argument("--version", action="version", version="ONetX v1.0")
-    parser.add_argument("--pcap", metavar="FILE",
-                        help="Run offline PCAP analysis non-interactively")
-    parser.add_argument("--agree", action="store_true",
-                        help="Skip interactive AGREE prompt (authorised use)")
-    args, _unknown = parser.parse_known_args()
-
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="ONetX", description=f"ONetX {__version__} — Network Forensic & PCAP Analyzer",
+                                     epilog="Exit code: 0 done, 1 not readable or not allowed, 2 wrong option.")
+    parser.add_argument("--version", action="version", version=f"ONetX {__version__}")
+    parser.add_argument("--pcap", metavar="FILE", help="Analyse a saved pcap or pcapng file and exit (no root needed)")
+    parser.add_argument("--json", action="store_true", help="With --pcap: print the result as JSON")
+    parser.add_argument("--html", metavar="PAGE", help="With --pcap: also write one self-contained page")
+    parser.add_argument("--agree", action="store_true", help="Skip interactive AGREE prompt (authorised use)")
+    args = parser.parse_args()
+    if (args.json or args.html) and not args.pcap:
+        parser.error("--json and --html need --pcap")
+    single_interrupt()
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     CONFIG.clear()
     CONFIG.update(load_config())
-    ensure_output_dir()
-
-    if args.pcap:
-        # Offline path does not need root
-        if not os.path.isfile(os.path.expanduser(args.pcap)):
-            print(clr(f"  [✘] PCAP not found: {args.pcap}", C.RED)); sys.exit(2)
-        # Monkey-patch input for non-interactive offline
-        path = os.path.realpath(os.path.expanduser(args.pcap))
-        # Direct call by temporarily feeding path
-        import builtins
-        _orig = builtins.input
-        answers = iter([path, "n"])  # path, then skip export
-        builtins.input = lambda *a, **k: next(answers, "n")
-        try:
-            offline_pcap_analyzer()
-        finally:
-            builtins.input = _orig
-        return
-
-    if os.geteuid() != 0:
-        print(clr("\n  [✘] ONetX requires ROOT privileges. Run with sudo.", C.RED))
-        print(clr("      Or use: ONetX --pcap /path/to/file.pcap\n", C.DIM))
-        sys.exit(1)
-
-    if args.agree:
-        audit("ONetX launched — AGREE via --agree flag")
-    else:
-        forensic_warning()
-
-    def handle_signal(sig, frame):
-        print(clr("\n\n  [!] Interrupted. Shutting down ONetX...", C.YELLOW))
-        audit("ONetX interrupted by signal")
-        sys.exit(0)
-
-    signal.signal(signal.SIGINT, handle_signal)
-    signal.signal(signal.SIGTERM, handle_signal)
-
-    module_map = {item[0]: item[3] for item in MENU}
-
     try:
-        while True:
-            clear()
-            banner()
-            draw_menu()
+        if args.pcap:
+            sys.exit(_offline(os.path.realpath(os.path.expanduser(args.pcap)), args.json, args.html))
+        if os.geteuid() != 0:
+            print(clr("\n  [✘] ONetX requires ROOT privileges. Run with sudo.", C.RED))
+            print(clr("      Or use: ONetX --pcap /path/to/file.pcap\n", C.DIM))
+            sys.exit(1)
+        if args.agree:
+            audit("ONetX launched — AGREE via --agree flag")
+        else:
+            forensic_warning()
+        _console()
+    except EOFError:
+        print()
+    except KeyboardInterrupt:
+        print(clr("\n\n  [!] Interrupted.\n", C.YELLOW), file=sys.stderr)
+        audit("ONetX interrupted")
+        sys.exit(130)
 
-            cmd = input(clr("  [»] ONetX > ", C.CYAN)).strip().lower()
+def _offline(path: str, as_json: bool, page: str) -> int:
+    if as_json:
+        try:
+            data, sections, _ = analyse_pcap(path)
+        except (OSError, CaptureError) as e:
+            print(f"ONetX: {path}: {getattr(e, 'strerror', None) or e}", file=sys.stderr)
+            return 1
+        print(json.dumps(data, indent=2))
+    else:
+        shown = show_pcap(path)
+        if not shown:
+            return 1
+        data, sections = shown
+    if page:
+        try:
+            with open(page, "w", encoding="utf-8", errors="replace") as f:
+                f.write(report_page("Offline PCAP Analysis", sections))
+        except OSError as e:
+            print(f"ONetX: page not written: {e}", file=sys.stderr)
+            return 1
+    return 0
 
-            if cmd in ("0", "exit", "quit", "q"):
-                print(clr("\n  [!] Shutting down ONetX...", C.MAGENTA))
-                audit("ONetX session ended")
-                break
-
-            elif cmd in ("h", "help", "?"):
-                print()
-                topic = input(clr("  [»] Help topic (Enter for all): ", C.CYAN)).strip().lower()
-                show_help(topic if topic else None)
-                pause()
-                continue
-
+def _console() -> None:
+    modules = {item[0]: item[3] for item in MENU}
+    while True:
+        clear()
+        banner()
+        draw_menu()
+        cmd = input(clr("  [»] ONetX > ", C.CYAN)).strip().lower()
+        if cmd in ("0", "exit", "quit", "q"):
+            break
+        try:
+            if cmd in ("h", "help", "?"):
+                show_help(input(clr("\n  [»] Help topic (Enter for all): ", C.CYAN)).strip().lower() or None)
             elif cmd.startswith("h "):
-                topic = cmd[2:].strip()
-                show_help(topic)
-                pause()
-                continue
-
-            elif cmd in module_map:
-                try:
-                    audit(f"Module invoked: {cmd}")
-                    module_map[cmd]()
-                except PermissionError:
-                    print(clr("\n  [✘] Permission denied. Root required.", C.RED))
-                except KeyboardInterrupt:
-                    print(clr("\n  [!] Module interrupted.", C.YELLOW))
-                pause()
-
+                show_help(cmd[2:].strip())
+            elif cmd in modules:
+                audit(f"Module invoked: {cmd}")
+                modules[cmd]()
             else:
-                print(clr(f"\n  [✘] Unknown command: '{cmd}'  — type 'H' for help.", C.RED))
-                time.sleep(1.2)
-
-    except Exception as e:
-        print(clr(f"\n  [✘] Critical error: {e}", C.RED))
-        audit(f"Critical error: {e}", "critical")
-    finally:
-        print()
-        print(box_line(65, "─"))
-        print(clr("  ONetX v1.0 — Session ended. All logs saved to onet_audit.log", C.DIM))
-        print(box_line(65, "─"))
-        print()
+                print(clr(f"\n  [✘] Unknown command: '{plain(cmd)}'  — type 'H' for help.", C.RED))
+            pause()
+        except KeyboardInterrupt:
+            print(clr("\n  [!] Module interrupted.", C.YELLOW))
+    audit("ONetX session ended")
+    print()
+    print(box_line(65, "─"))
+    print(clr(f"  ONetX {__version__} — Session ended. Log: {log_path()}", C.DIM))
+    print(box_line(65, "─"))
+    print()

@@ -15,7 +15,7 @@ def forensic_warning():
     print(clr("  ⚠  PROMISCUOUS MODE", C.YELLOW, C.BOLD) + clr(" may impact network performance and CPU load.", C.WHITE))
     print(clr("  ⚠  PRIVACY", C.YELLOW, C.BOLD) + clr("       capturing traffic may expose sensitive information.", C.WHITE))
     print(clr("  ⚠  LEGAL", C.YELLOW, C.BOLD) + clr("         ensure you have authorization before capturing traffic.", C.WHITE))
-    print(clr("  ⚠  AUDIT", C.YELLOW, C.BOLD) + clr("         all actions are logged to 'onet_audit.log'.", C.WHITE))
+    print(clr("  ⚠  AUDIT", C.YELLOW, C.BOLD) + clr("         all actions are logged to ~/.local/share/onetx/onetx_audit.log", C.WHITE))
     print()
     print(clr("  This tool is intended for:", C.CYAN))
     print(clr("    ✔  Authorized network administrators", C.GREEN))
@@ -24,16 +24,8 @@ def forensic_warning():
     print(clr("    ✗  Unauthorized interception of network traffic", C.RED))
     print()
     print(clr("═" * 75, C.RED))
-    audit("ONet launched — forensic warning acknowledged")
-    try:
-        val = input(clr("  Type 'AGREE' to acknowledge and proceed: ", C.WHITE)).strip().upper()
-        if val != "AGREE":
-            print(clr("\n  [!] Agreement required. Exiting.", C.RED))
-            sys.exit(0)
-    except (KeyboardInterrupt, EOFError):
-        sys.exit(0)
+    if input(clr("  Type 'AGREE' to acknowledge and proceed: ", C.WHITE)).strip().upper() != "AGREE":
+        print(clr("\n  [!] Agreement required. Exiting.", C.RED))
+        sys.exit(1)
+    audit("ONetX launched — forensic warning acknowledged")
 
-# ─────────────────────────────────────────────
-#  GEO-IP
-# ─────────────────────────────────────────────
-_geo_cache = {}
